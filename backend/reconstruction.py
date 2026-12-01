@@ -54,7 +54,7 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
                 stderr=subprocess.STDOUT,
                 env=ambiente,
                 check=True,
-                timeout=600
+                timeout=1800
             )
 
     def ler_banco_colmap():
@@ -98,11 +98,27 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
             if imagem is None:
                 continue
 
-            imagem = cv2.resize(imagem, (1280, 720))
+            altura, largura = imagem.shape[:2]
+
+            escala = min(1600 / max(largura, altura), 1.0)
+
+            if escala < 1:
+                imagem = cv2.resize(
+                    imagem,
+                    (
+                        int(largura * escala),
+                        int(altura * escala)
+                    ),
+                    interpolation=cv2.INTER_AREA
+                )
 
             destino = imagens / f"foto_{quantidade:03d}.jpg"
 
-            if cv2.imwrite(str(destino), imagem):
+            if cv2.imwrite(
+                str(destino),
+                imagem,
+                [cv2.IMWRITE_JPEG_QUALITY, 98]
+            ):
                 quantidade += 1
 
         estatisticas["imagens_utilizadas"] = quantidade
@@ -121,7 +137,10 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
             "--database_path", str(banco),
             "--image_path", str(imagens),
             "--ImageReader.single_camera", "1",
-            "--SiftExtraction.use_gpu", "0"
+            "--SiftExtraction.use_gpu", "0",
+            "--SiftExtraction.num_threads", "4",
+            "--SiftExtraction.max_num_features", "8192",
+            "--SiftExtraction.peak_threshold", "0.004"
         ])
 
         ler_banco_colmap()
@@ -132,7 +151,9 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
         executar([
             "colmap", "exhaustive_matcher",
             "--database_path", str(banco),
-            "--SiftMatching.use_gpu", "0"
+            "--SiftMatching.use_gpu", "0",
+            "--SiftMatching.num_threads", "4",
+            "--SiftMatching.guided_matching", "1"
         ])
 
         ler_banco_colmap()
@@ -150,7 +171,10 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
             "colmap", "mapper",
             "--database_path", str(banco),
             "--image_path", str(imagens),
-            "--output_path", str(sparse)
+            "--output_path", str(sparse),
+            "--Mapper.num_threads", "4",
+            "--Mapper.init_min_tri_angle", "8",
+            "--Mapper.abs_pose_min_num_inliers", "20"
         ])
 
         modelos = [
@@ -172,7 +196,41 @@ def reconstruir(pasta_original, pasta_trabalho, atualizar):
             with (pasta / "points3D.bin").open("rb") as arquivo:
                 return int.from_bytes(arquivo.read(8), "little")
 
-        modelo = max(modelos, key=contar_pontos)
+        def contar_imagens(pasta):
+            with (pasta / "images.bin").open("rb") as arquivo:
+                return int.from_bytes(
+                    arquivo.read(8), "little"
+                )
+
+        modelos = [
+            pasta for pasta in modelos
+            if (pasta / "images.bin").exists()
+        ]
+
+        if not modelos:
+            raise RuntimeError(
+                "Nenhum modelo valido encontrado."
+            )
+
+        estatisticas["modelos_gerados"] = len(modelos)
+
+        with log.open("a", encoding="utf-8") as arquivo:
+            for candidato in modelos:
+                arquivo.write(
+                    f"Modelo {candidato.name}: "
+                    f"{contar_imagens(candidato)} imagens, "
+                    f"{contar_pontos(candidato)} pontos\\n"
+                )
+
+        modelo = max(
+            modelos,
+            key=lambda pasta: (
+                contar_imagens(pasta),
+                contar_pontos(pasta)
+            )
+        )
+
+        estatisticas["modelo_selecionado"] = modelo.name
 
         executar([
             "colmap", "model_converter",

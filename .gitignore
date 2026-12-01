@@ -38,3 +38,41 @@ backend/data/logs/*
 !backend/data/processed/.gitkeep
 !backend/data/models/.gitkeep
 !backend/data/logs/.gitkeep
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node e React
+node_modules/
+dist/
+
+# Dados locais
+backend/data/
+backend/uvicorn.pid
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Arquivos temporarios
+*.zip
+*.tar.gz
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

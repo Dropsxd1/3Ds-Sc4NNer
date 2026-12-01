@@ -502,3 +502,25 @@ aproveitamento das fotografias.
 Projeto acadêmico desenvolvido para a disciplina de
 Computação Gráfica e Realidade Virtual do curso de
 Ciência da Computação do UniCuritiba.
+
+
+## Modos de visualização tridimensional
+
+O visualizador disponibiliza três modos:
+
+- Sólido: modelo GLB com superfícies, cores e iluminação.
+- Malha: representação wireframe das faces triangulares.
+- Pontos: nuvem esparsa original do COLMAP em formato PLY.
+
+O modo de pontos permite ajustar o tamanho dos pontos.
+
+A alternância preserva a posição da câmera e o zoom,
+sem necessidade de executar novamente a reconstrução.
+
+Tecnologias utilizadas:
+
+- GLTFLoader
+- PLYLoader
+- MeshBasicMaterial (wireframe)
+- PointsMaterial
+- OrbitControls

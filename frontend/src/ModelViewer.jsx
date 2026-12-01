@@ -216,6 +216,27 @@ export default function ModelViewer({ url }) {
               return
             }
 
+            // Converter atributos Float64 para Float32.
+            // O WebGL nao suporta buffers Float64.
+            for (const [nome, atributo] of Object.entries(
+              geometria.attributes
+            )) {
+              if (atributo.array instanceof Float64Array) {
+                geometria.setAttribute(
+                  nome,
+                  new THREE.Float32BufferAttribute(
+                    atributo.array,
+                    atributo.itemSize,
+                    atributo.normalized
+                  )
+                )
+              }
+            }
+
+            geometria.setIndex(null)
+            geometria.computeBoundingBox()
+            geometria.computeBoundingSphere()
+
             const possuiCores =
               geometria.hasAttribute('color')
 
@@ -235,6 +256,7 @@ export default function ModelViewer({ url }) {
             )
 
             pontos.visible = false
+            pontos.frustumCulled = false
 
             dados.pontos = pontos
 
